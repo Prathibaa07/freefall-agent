@@ -19,3 +19,6 @@ build/
 dist/
 .pytest_cache/
 *.sqlite
+.venv/
+__pycache__/
+test_screen.png

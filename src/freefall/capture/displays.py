@@ -55,11 +55,36 @@ def _cursor_position_quartz() -> tuple[float, float]:
     return float(p.x), float(p.y)
 
 
+def _list_displays_linux() -> list[DisplayGeometry]:
+    try:
+        import mss
+    except ImportError as exc:
+        raise CaptureError("mss is not installed, so Linux displays cannot be listed") from exc
+    out = []
+    with mss.mss() as sct:
+        monitors = sct.monitors[1:] or sct.monitors[:1]
+        for idx, m in enumerate(monitors, 1):
+            out.append(
+                DisplayGeometry(
+                    display_id=idx,
+                    x=float(m["left"]),
+                    y=float(m["top"]),
+                    width_pt=float(m["width"]),
+                    height_pt=float(m["height"]),
+                    scale=1.0,
+                    is_main=(idx == 1),
+                )
+            )
+    return out
+
+
 def list_displays() -> list[DisplayGeometry]:
     if sys.platform == "win32":
         from .displays_win import list_displays as _win_list
 
         return _win_list()
+    if sys.platform.startswith("linux"):
+        return _list_displays_linux()
     return _list_displays_quartz()
 
 
@@ -68,6 +93,8 @@ def cursor_position() -> tuple[float, float]:
         from .displays_win import cursor_position as _win_cursor
 
         return _win_cursor()
+    if sys.platform.startswith("linux"):
+        return 0.0, 0.0
     return _cursor_position_quartz()
 
 
